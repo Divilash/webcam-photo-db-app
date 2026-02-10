@@ -13,7 +13,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Use environment variable for MongoDB connection (for deployment) or localhost (for local dev)
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/webcamdb';
-mongoose.connect(MONGODB_URI);
+mongoose.connect(MONGODB_URI, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true
+}).then(() => console.log('MongoDB connected'))
+  .catch(err => console.error('MongoDB connection error:', err));
 
 const PhotoSchema = new mongoose.Schema({
     image: String,
