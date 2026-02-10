@@ -2,7 +2,7 @@ const cors = require('cors');
 const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
-const path = require('path'); // Add this line
+const path = require('path');
 
 const app = express();
 app.use(cors());
@@ -11,7 +11,9 @@ app.use(bodyParser.json({ limit: '10mb' }));
 // Serve static files from the 'public' directory
 app.use(express.static(path.join(__dirname, 'public')));
 
-mongoose.connect('mongodb://localhost:27017/webcamdb');
+// Use environment variable for MongoDB connection (for deployment) or localhost (for local dev)
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/webcamdb';
+mongoose.connect(MONGODB_URI);
 
 const PhotoSchema = new mongoose.Schema({
     image: String,
@@ -35,4 +37,6 @@ app.post('/upload', async (req, res) => {
     }
 });
 
-app.listen(3000, () => console.log('Server running on http://localhost:3000'));
+// Use environment variable for PORT (for deployment) or 3000 (for local dev)
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
