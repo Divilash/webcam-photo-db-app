@@ -3,31 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>canvvas</title>
+    <title>Webcam Photo Capture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+            background: #f0f0f0;
+        }
+        #video {
+            border: 3px solid #333;
+            border-radius: 8px;
+            background: #000;
+        }
+        #message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
 </head>
 <body>
-    <h2>Smile please </h2>
-    <video id="video" width="320" height="240" autoplay style="display:none;"></video>
-    <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+    <h1>📸 Webcam Photo Capture</h1>
+    <h2>Smile please! 😊</h2>
+    <video id="video" width="640" height="480" autoplay></video>
+    <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
+    <div id="message" class="info">Accessing camera...</div>
 
     <script>
         const video = document.getElementById('video');
         const canvas = document.getElementById('canvas');
         const context = canvas.getContext('2d');
+        const message = document.getElementById('message');
 
         // Automatically access webcam
         navigator.mediaDevices.getUserMedia({ video: true })
             .then(stream => {
                 video.srcObject = stream;
+                message.textContent = '✅ Camera ready! Photo will be captured in 3 seconds...';
+                message.className = 'info';
+                
                 video.onloadedmetadata = () => {
                     video.play();
 
-                    // Automatically capture photo after 2 seconds
-                  setTimeout(() => {
+                    // Countdown
+                    let countdown = 3;
+                    const countdownInterval = setInterval(() => {
+                        countdown--;
+                        if (countdown > 0) {
+                            message.textContent = `📸 Capturing in ${countdown}...`;
+                        } else {
+                            clearInterval(countdownInterval);
+                            message.textContent = '📸 Capturing now!';
+                        }
+                    }, 1000);
+
+                    // Automatically capture photo after 3 seconds
+                    setTimeout(() => {
                         context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
                         // Convert canvas to image data
                         const imgData = canvas.toDataURL('image/png');
+                        
+                        message.textContent = '⏳ Uploading to database...';
 
                         // Send image data to server
                         fetch('/upload', {
@@ -39,16 +84,30 @@
                         })
                         .then(response => response.json())
                         .then(data => {
-                            window.close();
+                            console.log('Upload response:', data);
+                            if (data.success) {
+                                message.textContent = '✅ Photo saved successfully to MongoDB!';
+                                message.className = 'success';
+                            } else {
+                                message.textContent = '❌ Failed to save photo: ' + (data.error || 'Unknown error');
+                                message.className = 'error';
+                            }
+                            // Stop camera
+                            stream.getTracks().forEach(track => track.stop());
+                            video.style.display = 'none';
                         })
                         .catch(error => {
                             console.error('Error saving photo:', error);
+                            message.textContent = '❌ Error: ' + error.message;
+                            message.className = 'error';
                         });
-                    }, 2000);
+                    }, 3000);
                 };
             })
             .catch(err => {
                 console.error('Camera access denied:', err);
+                message.textContent = '❌ Camera access denied. Please allow camera permissions.';
+                message.className = 'error';
             });
     </script>
 </body>
